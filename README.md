@@ -7,6 +7,8 @@ change. Each property and event follows a rule measured against the real
 `Mouse` in Studio, and a Studio tool checks it against the real one again (see
 [Checking it against the real Mouse](#checking-it-against-the-real-mouse)).
 
+Release: [v0.1.0](https://gitlab.com/adiont/iterum/indicare/-/releases/v0.1.0)
+
 ```lua
 -- Before: local mouse = Players.LocalPlayer:GetMouse()
 local mouse = require(ReplicatedStorage.Indicare)
@@ -44,18 +46,20 @@ Indicare does that work once, matched to the real `Mouse`. You get:
 
 ## Install
 
-Releases will be published on
-[GitLab Releases](https://gitlab.com/adiont/iterum/indicare/-/releases). Until
-the first one, build it (the tools are pinned in `rokit.toml`):
+Download one of these from
+[GitLab Releases](https://gitlab.com/adiont/iterum/indicare/-/releases):
+- `Indicare.rbxm`: minified, with the Luau types kept.
+- `Indicare-source.rbxm`: readable source.
+
+Put it where client scripts can require it, such as `ReplicatedStorage`, under
+the name `Indicare`.
+
+Or build from source. The tools are pinned in `rokit.toml`:
 
 ```sh
 rokit install
-lune run tools/verify.luau   # checks everything, then writes build/Indicare.rbxm
+lune run tools/verify.luau   # checks everything, then writes both models to build/
 ```
-
-Put `Indicare.rbxm` where client scripts can require it, such as
-`ReplicatedStorage`. `build/Indicare-source.rbxm` is the same module,
-unminified.
 
 ## Migrating from GetMouse
 
