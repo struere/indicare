@@ -1,0 +1,11 @@
+{
+  "upstream": {
+    "repository": "https://gitlab.com/adiont/iterum/nuntiare",
+    "version": "0.1.0",
+    "commit": "0d85c34d3b3d2b20e7cd4e57c073647b5c963050",
+    "source": "src/init.luau",
+    "vendoredAs": "src/Nuntiare.luau",
+    "sha256": "d56b6de2dbedbb6ddaa562aba8f8e2ea66f9e3de95356beab12e150185837e45",
+    "note": "SHA-256 of the LF-normalized file. Change the signal in Nuntiare, then copy its src/init.luau over src/Nuntiare.luau and update commit and sha256."
+  }
+}

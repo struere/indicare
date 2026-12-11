@@ -1,0 +1,135 @@
+# Indicare
+
+*Indicare*, Latin "to point out". The legacy Roblox `Mouse`
+(`Players.LocalPlayer:GetMouse()`) rebuilt from `UserInputService` and the
+current camera, so code written against `Mouse` can drop the superseded object
+without being rewritten. Each property and event follows a rule measured
+against the real `Mouse` in Studio, and a Studio tool checks it against the
+real one again (see [Checking it against the real Mouse](#checking-it-against-the-real-mouse)).
+
+```lua
+-- Before: local mouse = Players.LocalPlayer:GetMouse()
+local mouse = require(ReplicatedStorage.Indicare)
+
+mouse.Button1Down:Connect(function()
+	print(mouse.Target, mouse.Hit.Position)
+end)
+mouse.TargetFilter = workspace.Effects
+mouse.Icon = "rbxassetid://123"
+```
+
+It runs on the client only. Its events are
+[Nuntiare](https://gitlab.com/adiont/iterum/nuntiare) signals, vendored in
+`src/Nuntiare.luau`.
+
+## Behaviour
+
+What the real `Mouse` does and Indicare copies. Where a rule is surprising,
+that is what the real `Mouse` does.
+
+| Member | Rule |
+| --- | --- |
+| `X`, `Y` | The cursor (`UserInputService:GetMouseLocation()`) less the top-left GUI inset, rounded down to whole pixels. |
+| `ViewSizeX` | `Camera.ViewportSize.X` less the side insets (the full width when there are none). |
+| `ViewSizeY` | `Camera.ViewportSize.Y` less the top inset **twice**, and the bottom inset: 500 for a 616-pixel viewport under the 58-pixel top bar, at every window size measured. |
+| `UnitRay` | `Camera:ViewportPointToRay` at the cursor. It starts a little in front of the camera. |
+| `Origin` | At `UnitRay.Origin`, facing along the ray. |
+| `Hit` | Where the ray meets a part, or 10,000 studs along the ray when it meets nothing. It faces along the ray. Up is +Y, but when the ray is within about 8° of vertical (`abs(look.Y) > 0.99`), up is +X, as in the old `lookAt`. `CFrame.lookAt` stays +Y much closer to vertical. |
+| `Target` | The part the ray meets, or `nil`. Terrain counts; parts with `CanQuery` off do not. Transparent and non-colliding parts count. |
+| Reach | The ray finds parts up to 2048 studs from its start. Beyond that is a miss, so Hit jumps to 10,000 studs. |
+| What the ray skips | `TargetFilter` and its descendants, and the model of the `Humanoid` the camera's `CameraSubject` is set to. Normally that is your character, but it can be any Humanoid's model, and never a part the camera follows. `Hit` also always skips the local character, so when the camera follows something else, `Target` can name a part of your character while `Hit` is the point behind it. |
+| `TargetSurface` | The face of the target part's box that the ray **enters** through, in the part's own axes. This is not the face it hits: on a ball, a cylinder or a wedge's slope the two differ. Terrain gives the axis its surface faces most. Water and misses give `Right`. It describes `Target`, not `Hit`. |
+| `TargetFilter` | An `Instance` or `nil`. |
+| `Icon` | Sets `UserInputService.MouseIcon`. A number is taken as its string. |
+| `hit`, `target`, `keyDown` | The same as `Hit`, `Target`, `KeyDown`. |
+| `Button1Down`/`Up`, `Button2Down`/`Up` | Left and right buttons; a touch counts as button 1. |
+| `WheelForward`, `WheelBackward` | Each wheel notch. |
+| `Move` | Each cursor or touch movement, **even over a GUI that takes the input**. |
+| `KeyDown`, `KeyUp` | The key's code, low byte, as a one-character string: `"a"`, `"1"`, `" "`, `"\r"`. Left Shift is `"0"`, Right Shift `"/"`, Left Ctrl `"2"`, Left Alt `"4"`. The arrow keys are `"\17"` (up), `"\18"` (down), `"\19"` (right) and `"\20"` (left). |
+| `Idle` | Every frame (Heartbeat) with no mouse event; a key press is not one. |
+| Input a GUI took | Buttons, the wheel and keys taken by a GUI (gameProcessed) fire nothing. `Move` still fires. |
+| `Name`, `ClassName`, `tostring` | `"Instance"`, `"PlayerMouse"`, `"Instance"`. `IsA` is true for `PlayerMouse`, `Mouse` and `Instance`. |
+| Errors | Word for word the real ones, for example `Nope is not a valid member of PlayerMouse "Instance"`, `Unable to assign property Hit. Property is read only` and `Unable to assign property Icon. ContentId expected, got table`. |
+
+### What does not match
+
+- It is a table, so `typeof(mouse)` is `"table"`. It has none of `Instance`'s
+  other members: `Changed`, `GetPropertyChangedSignal`, `Destroy`, and so on.
+  `Name` and `Parent` are read-only.
+- Its events are Nuntiare signals: `Connect`, `ConnectAsync`, `Once` and `Wait`,
+  but no `ConnectParallel`. A listener that errors is warned as
+  `Signal listener error:`.
+- Not checked in Studio:
+  - Touch input. Studio's input tools only drive a mouse.
+  - A non-zero bottom inset (as on phones). It is taken off `ViewSizeY` once.
+  - Side insets. They are taken off `X` and `ViewSizeX`.
+
+## Performance
+
+Properties are computed when read, from the cursor and camera at that moment.
+So `Hit` and `Target` inside `Button1Down` describe that click. A raycast is
+reused for the rest of the frame while the cursor, the camera and the filters
+stay put. Reading every property costs one raycast a frame, or two when the
+camera follows something other than your character. Nothing is computed for
+frames in which nothing is read.
+
+## Using it
+
+Copy `build/Indicare.rbxm` from a release build (or `src/`) to where your
+client scripts can require it, such as `ReplicatedStorage`. The module's input
+listeners are made on Nuntiare's own thread, so they keep running if the
+script that first required it is destroyed.
+
+## Development
+
+The tools are pinned in `rokit.toml` (`rokit install`). The release check, the
+same command CI runs:
+
+```sh
+lune run tools/verify.luau
+```
+
+It does the following:
+- Runs the tool specs (including the Nuntiare pin, `docs/nuntiare-upstream.json`)
+  and the source specs.
+- Type-checks `tests/Types/valid.luau` and `invalid.luau` with luau-lsp.
+- Minifies with Darklua and builds both models with Argon.
+- Checks the models module by module against the source.
+- Runs every spec again against the minified source.
+
+The source specs (`tests/Spec`) run Indicare against a fake client
+(`tests/Harness/World.luau`) and pin each rule in the table above.
+
+To change the signal, change it in Nuntiare and run Nuntiare's release check.
+Then copy its `src/init.luau` over `src/Nuntiare.luau` and update the commit
+and hash in `docs/nuntiare-upstream.json`.
+
+### Checking it against the real Mouse
+
+`tools/studio/compare.py` plays a test place in Studio and drives it with
+Studio's MCP input tools. After every step it compares each property and event
+of Indicare with `Players.LocalPlayer:GetMouse()`. The steps:
+- Moves over a grid and over each kind of part and terrain.
+- Tries `TargetFilter` and camera subjects.
+- Looks straight up, steeply down and at walls either side of the reach.
+- Clicks, scrolls and moves over the scene and over GUI.
+- Types keys.
+- Counts `Idle`.
+- Locks the mouse.
+- Sets `Icon`.
+- Provokes the error messages.
+
+```sh
+python tools/studio/compare.py build           # build/compare/IndicareCompare.rbxl
+# open that place in Studio with its MCP server enabled, then:
+python tools/studio/compare.py run --resize    # exits 1 on any mismatch
+```
+
+`run` first copies the current `src/` and probe into the open place, so it
+always tests the files on disk. `--resize` also resizes Studio's window a few
+times, checks `ViewSizeX`/`ViewSizeY` at each size, and then puts the window
+back. Windows only, like Studio's MCP launcher.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE). `src/Nuntiare.luau` is Nuntiare (MIT).
