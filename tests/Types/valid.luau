@@ -33,4 +33,12 @@ task.spawn(function()
 	print(key)
 end)
 
+-- The README's way to name the types.
+local Indicare = require(ReplicatedStorage.Indicare)
+local function aimPoint(m: Indicare.Mouse): Vector3
+	return m.Hit.Position
+end
+local key: Indicare.Event<string> = Indicare.KeyDown
+print(aimPoint(Indicare), key)
+
 return nil

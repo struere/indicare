@@ -2,10 +2,10 @@
 
 *Indicare*, Latin "to point out". The legacy Roblox `Mouse`
 (`Players.LocalPlayer:GetMouse()`) rebuilt from `UserInputService` and the
-current camera, so code written against `Mouse` can drop the superseded object
-without being rewritten. Each property and event follows a rule measured
-against the real `Mouse` in Studio, and a Studio tool checks it against the
-real one again (see [Checking it against the real Mouse](#checking-it-against-the-real-mouse)).
+current camera. Code written against `Mouse` keeps working with a one-line
+change. Each property and event follows a rule measured against the real
+`Mouse` in Studio, and a Studio tool checks it against the real one again (see
+[Checking it against the real Mouse](#checking-it-against-the-real-mouse)).
 
 ```lua
 -- Before: local mouse = Players.LocalPlayer:GetMouse()
@@ -18,9 +18,63 @@ mouse.TargetFilter = workspace.Effects
 mouse.Icon = "rbxassetid://123"
 ```
 
-It runs on the client only. Its events are
-[Nuntiare](https://gitlab.com/adiont/iterum/nuntiare) signals, vendored in
-`src/Nuntiare.luau`.
+## Why Indicare
+
+Roblox's documentation describes `Mouse` as superseded by `UserInputService`
+and `ContextActionService`. It stays supported only because so much code uses
+it. Moving off it normally means working out `Hit`, `Target`, the filters and
+the events again from `UserInputService` and the camera.
+
+The real `Mouse` has quirks that a quick rewrite gets wrong:
+- Hits stop at 2048 studs, but a miss puts `Hit` 10,000 studs out.
+- `TargetSurface` is the face the ray enters, not the face it hits.
+- `ViewSizeY` loses the top bar twice.
+
+Indicare does that work once, matched to the real `Mouse`. You get:
+- **The same results** as `GetMouse()`, quirks included (see the table below),
+  so nothing that relies on them changes.
+- **Typed members.** `mouse.Hit` is a `CFrame`, `KeyDown` passes a `string`,
+  and the type checker stops scripts firing Mouse's events or calling
+  `DisconnectAll` on them.
+- **Values computed when you read them**, at most one raycast a frame, and
+  nothing when nothing is read.
+- **Events that survive the script that loaded the module** being destroyed.
+  They are [Nuntiare](https://gitlab.com/adiont/iterum/nuntiare) signals,
+  vendored in `src/Nuntiare.luau`.
+
+## Install
+
+Releases will be published on
+[GitLab Releases](https://gitlab.com/adiont/iterum/indicare/-/releases). Until
+the first one, build it (the tools are pinned in `rokit.toml`):
+
+```sh
+rokit install
+lune run tools/verify.luau   # checks everything, then writes build/Indicare.rbxm
+```
+
+Put `Indicare.rbxm` where client scripts can require it, such as
+`ReplicatedStorage`. `build/Indicare-source.rbxm` is the same module,
+unminified.
+
+## Migrating from GetMouse
+
+- Require it in LocalScripts only. Like `Mouse`, it reads the local cursor and
+  camera.
+- Replace `Players.LocalPlayer:GetMouse()` with the `require`. Every script
+  gets the same mouse, as `GetMouse()` returns the same object every time.
+- `Tool.Equipped` passes the real `Mouse` as its argument. Ignore that argument
+  and use Indicare instead.
+- For type annotations, require it into a name of its own and use that name's
+  types:
+
+  ```lua
+  local Indicare = require(ReplicatedStorage.Indicare)
+  local function aimPoint(mouse: Indicare.Mouse): Vector3
+  	return mouse.Hit.Position
+  end
+  print(aimPoint(Indicare))
+  ```
 
 ## Behaviour
 
@@ -72,13 +126,6 @@ reused for the rest of the frame while the cursor, the camera and the filters
 stay put. Reading every property costs one raycast a frame, or two when the
 camera follows something other than your character. Nothing is computed for
 frames in which nothing is read.
-
-## Using it
-
-Copy `build/Indicare.rbxm` from a release build (or `src/`) to where your
-client scripts can require it, such as `ReplicatedStorage`. The module's input
-listeners are made on Nuntiare's own thread, so they keep running if the
-script that first required it is destroyed.
 
 ## Development
 
