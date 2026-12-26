@@ -1,6 +1,6 @@
 -- Run from the repository root: lune run tools/tests/nuntiare_vendor.spec.luau
 -- src/Nuntiare.luau is Nuntiare's src/init.luau, unmodified
--- (https://gitlab.com/adiont/iterum/nuntiare). This fails when the copy here
+-- (https://github.com/struere/nuntiare). This fails when the copy here
 -- drifts from the pin in docs/nuntiare-upstream.json: change the signal in
 -- Nuntiare, run its release check, then copy it over and update the pin. A tool
 -- spec, not a source spec: the minified run would hash the minified copy.

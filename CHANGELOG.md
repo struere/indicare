@@ -7,7 +7,7 @@ First release.
 - Every `Mouse` property and event, read through a module instead of
   `Players.LocalPlayer:GetMouse()`. The rules were measured against the real
   `Mouse` in Studio and are listed in the README.
-- Events are [Nuntiare v0.1.0](https://gitlab.com/adiont/iterum/nuntiare/-/releases/v0.1.0)
+- Events are [Nuntiare v0.1.0](https://github.com/struere/nuntiare/releases/tag/v0.1.0)
   signals, vendored and hash-pinned in `docs/nuntiare-upstream.json`. They
   fire with `FireImmediate` from `UserInputService`'s listeners, which are made
   on Nuntiare's own thread.

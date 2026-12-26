@@ -7,7 +7,7 @@ change. Each property and event follows a rule measured against the real
 `Mouse` in Studio, and a Studio tool checks it against the real one again (see
 [Checking it against the real Mouse](#checking-it-against-the-real-mouse)).
 
-Release: [v0.1.0](https://gitlab.com/adiont/iterum/indicare/-/releases/v0.1.0)
+Release: [v0.1.0](https://github.com/struere/indicare/releases/tag/v0.1.0) · [Docs](https://struere.github.io/indicare/)
 
 ```lua
 -- Before: local mouse = Players.LocalPlayer:GetMouse()
@@ -41,13 +41,13 @@ Indicare does that work once, matched to the real `Mouse`. You get:
 - **Values computed when you read them**, at most one raycast a frame, and
   nothing when nothing is read.
 - **Events that survive the script that loaded the module** being destroyed.
-  They are [Nuntiare](https://gitlab.com/adiont/iterum/nuntiare) signals,
+  They are [Nuntiare](https://github.com/struere/nuntiare) signals,
   vendored in `src/Nuntiare.luau`.
 
 ## Install
 
 Download one of these from
-[GitLab Releases](https://gitlab.com/adiont/iterum/indicare/-/releases):
+[GitHub Releases](https://github.com/struere/indicare/releases):
 - `Indicare.rbxm`: minified, with the Luau types kept.
 - `Indicare-source.rbxm`: readable source.
 

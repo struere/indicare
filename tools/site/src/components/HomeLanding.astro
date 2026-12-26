@@ -1,0 +1,510 @@
+---
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import { withBase } from '../lib/site.mjs';
+import type { QuickStartData, SiteData } from '../lib/types';
+
+interface Props {
+	data: SiteData;
+	quickstart: QuickStartData;
+}
+
+const { data, quickstart } = Astro.props;
+const releases = `${data.repoUrl}/releases`;
+const formattedChecks = data.studioChecks.toLocaleString('en-US');
+
+const quirks = [
+	{
+		badge: '2,048 vs 10,000',
+		title: 'Exact reach & miss distance',
+		body: 'Raycasts find parts up to 2,048 studs from UnitRay.Origin. Beyond that counts as a miss, placing Hit 10,000 studs along the ray with +X fallback up-vector within ~8° of vertical.',
+	},
+	{
+		badge: 'Entry face',
+		title: 'Box-entry TargetSurface',
+		body: 'TargetSurface reports the face of the part bounding box the ray enters through in local axes — matching real Mouse on spheres, cylinders, wedges, terrain, and water.',
+	},
+	{
+		badge: 'Inset × 2',
+		title: 'True ViewSizeY & GUI inset',
+		body: 'Subtracts the top GUI inset twice (and bottom inset once) just like GetMouse(), verified across multiple Studio viewport resizes.',
+	},
+	{
+		badge: 'Dual filter',
+		title: 'Target vs Hit skip rules',
+		body: 'Both skip TargetFilter and the CameraSubject Humanoid model; Hit always skips the local character too, preserving the split when spectating another subject.',
+	},
+];
+---
+
+<div class="indicare-home">
+	<section class="hero">
+		<div class="hero-copy">
+			<p class="eyebrow">
+				<span class="ver">v{data.version}</span>
+				<span class="sep" aria-hidden="true">·</span>
+				<span>Luau · Roblox client · MIT</span>
+			</p>
+			<h1>The legacy <code>Mouse</code>, rebuilt cleanly on <code>UserInputService</code>.</h1>
+			<p class="lead">
+				<em>Indicare</em> (Latin "to point out") replaces <code>Players.LocalPlayer:GetMouse()</code>
+				with a strictly typed, lazy-cached module backed by
+				<a href="https://github.com/struere/nuntiare">Nuntiare</a> signals. Every property, raycast
+				quirk, event, and error string is verified against the real <code>Mouse</code> in Studio.
+			</p>
+			<div class="actions">
+				<a class="btn primary" href={withBase('/getting-started/')}>Get started</a>
+				<a class="btn" href={withBase('/behaviour/')}>Behaviour &amp; quirks</a>
+				<a class="btn ghost" href={releases}>Releases ↗</a>
+			</div>
+		</div>
+
+		<aside class="hero-panel" aria-label="Indicare verification summary">
+			<div class="panel-head">
+				<span>Studio parity &amp; architecture</span>
+				<span class="panel-date">Measured {data.studioDate}</span>
+			</div>
+			<dl class="metric-grid">
+				<div>
+					<dt>Studio parity checks</dt>
+					<dd class="metric-accent">{formattedChecks}</dd>
+					<dd class="metric-sub">0 mismatches vs <code>GetMouse()</code></dd>
+				</div>
+				<div>
+					<dt>Raycast budget</dt>
+					<dd>≤ 1 / frame</dd>
+					<dd class="metric-sub">Lazy on read; 0 when unread</dd>
+				</div>
+				<div>
+					<dt>Signal engine</dt>
+					<dd>Nuntiare v{data.nuntiareVersion}</dd>
+					<dd class="metric-sub">Survives requirer destruction</dd>
+				</div>
+				<div>
+					<dt>Documented rules</dt>
+					<dd>{data.rules.length}</dd>
+					<dd class="metric-sub">Pinned by specs &amp; MCP probe</dd>
+				</div>
+			</dl>
+		</aside>
+	</section>
+
+	<section class="band" aria-labelledby="how-it-works">
+		<div class="band-head">
+			<h2 id="how-it-works">Lazy evaluation, zero idle cost</h2>
+			<p>
+				Properties are evaluated only when read — never polled on Heartbeat. Inside
+				<code>Button1Down</code>, <code>Hit</code> and <code>Target</code> reflect that exact click;
+				repeated reads within the same frame reuse the cached raycast while cursor, camera, and
+				filters stay unchanged.
+			</p>
+		</div>
+
+		<div class="pipeline" role="region" aria-label="Indicare request pipeline">
+			<div class="pipe-step">
+				<span class="pipe-tag">1 · Read</span>
+				<h3><code>mouse.Hit</code> / <code>Target</code> / <code>TargetSurface</code></h3>
+				<p>Captures current cursor position, GUI insets, <code>CurrentCamera</code>, <code>TargetFilter</code>, and subject.</p>
+			</div>
+			<div class="pipe-arrow" aria-hidden="true">→</div>
+			<div class="pipe-step pipe-step-accent">
+				<span class="pipe-tag">2 · Frame cache</span>
+				<h3>Reuse or cast once</h3>
+				<p>Same frame + identical inputs return the cached hit immediately; otherwise casts up to {data.reachStuds.toLocaleString('en-US')} studs (miss at {data.missStuds.toLocaleString('en-US')}).</p>
+			</div>
+			<div class="pipe-arrow" aria-hidden="true">→</div>
+			<div class="pipe-step pipe-step-teal">
+				<span class="pipe-tag">3 · Events</span>
+				<h3>Owned <code>UserInputService</code> hooks</h3>
+				<p>Connected via <code>Nuntiare.runOwned</code> and dispatched with <code>FireImmediate</code> so deferred places never double-defer.</p>
+			</div>
+		</div>
+	</section>
+
+	<section class="band" aria-labelledby="quirks-heading">
+		<div class="band-head">
+			<h2 id="quirks-heading">Quirk-for-quirk compatibility</h2>
+			<p>
+				Quick rewrites of <code>GetMouse()</code> subtly break existing tools, placement systems,
+				and camera scripts. Indicare reproduces the measured rules of the real <code>Mouse</code>
+				instead of guessing.
+			</p>
+		</div>
+
+		<div class="quirk-grid">
+			{quirks.map((q) => (
+				<article class="quirk-card">
+					<span class="quirk-badge">{q.badge}</span>
+					<h3>{q.title}</h3>
+					<p>{q.body}</p>
+				</article>
+			))}
+		</div>
+	</section>
+
+	<section class="band" aria-labelledby="quickstart-heading">
+		<div class="band-head">
+			<h2 id="quickstart-heading">One-line swap</h2>
+			<p>{quickstart.lead}</p>
+		</div>
+		<div class="qs-wrap">
+			<Tabs>
+				{quickstart.tabs.map((tab) => (
+					<TabItem label={tab.label}>
+						<Code
+							code={tab.code}
+							lang={tab.id === 'build' ? 'sh' : 'luau'}
+							title={tab.title}
+						/>
+					</TabItem>
+				))}
+			</Tabs>
+		</div>
+	</section>
+
+	<section class="band" aria-labelledby="whats-new">
+		<div class="band-head">
+			<h2 id="whats-new">What's in v{data.version}</h2>
+			<p>
+				Full release notes live in the <a href={withBase('/changelog/')}>changelog</a>, and the
+				automated Studio verifier is documented in
+				<a href={withBase('/studio-verification/')}>Studio verification</a>.
+			</p>
+		</div>
+		<div class="whats-new-box sl-markdown-content">
+			<slot name="whats-new" />
+		</div>
+	</section>
+
+	<footer class="home-footer">
+		<span>Indicare v{data.version} · Part of <a href="https://github.com/struere">Struere</a></span>
+		<nav aria-label="Footer links">
+			<a href={withBase('/getting-started/')}>Getting started</a>
+			<a href={withBase('/migrating/')}>Migrating</a>
+			<a href={withBase('/behaviour/')}>Behaviour</a>
+			<a href={withBase('/studio-verification/')}>Studio verification</a>
+			<a href={data.repoUrl}>GitHub</a>
+		</nav>
+	</footer>
+</div>
+
+<style>
+	.indicare-home {
+		max-width: 72rem;
+		margin: 0 auto;
+		padding: 0 0 3rem;
+		color: var(--iterum-body);
+	}
+
+	.hero {
+		display: grid;
+		grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+		gap: 2.25rem;
+		align-items: start;
+		padding: 2rem 0 2.75rem;
+		border-bottom: 1px solid var(--iterum-border);
+	}
+
+	.eyebrow {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 0 0 0.85rem;
+		font-family: var(--sl-font-mono);
+		font-size: 0.8125rem;
+		color: var(--iterum-muted);
+	}
+
+	.ver {
+		padding: 0.125rem 0.45rem;
+		border-radius: var(--iterum-radius);
+		background: var(--iterum-cobalt-wash);
+		color: var(--iterum-cobalt);
+		font-weight: 600;
+	}
+
+	.hero h1 {
+		margin: 0 0 1rem;
+		font-size: clamp(1.9rem, 3.4vw, 2.7rem);
+		line-height: 1.12;
+		letter-spacing: -0.02em;
+		color: var(--iterum-ink);
+	}
+
+	.hero h1 code {
+		font-size: 0.88em;
+		padding: 0.05em 0.3em;
+		border-radius: var(--iterum-radius);
+		background: var(--iterum-recessed);
+	}
+
+	.lead {
+		margin: 0 0 1.5rem;
+		font-size: 1.05rem;
+		line-height: 1.65;
+		max-width: 42rem;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+	}
+
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.55rem 1.05rem;
+		border-radius: var(--iterum-radius);
+		border: 1px solid var(--iterum-border);
+		background: var(--iterum-surface);
+		color: var(--iterum-ink);
+		font-weight: 500;
+		font-size: 0.9375rem;
+		text-decoration: none;
+		transition: border-color 120ms ease, background 120ms ease;
+	}
+
+	.btn:hover {
+		border-color: var(--iterum-border-strong);
+	}
+
+	.btn.primary {
+		background: var(--iterum-cobalt);
+		border-color: var(--iterum-cobalt);
+		color: var(--iterum-on-cobalt);
+		font-weight: 600;
+	}
+
+	.btn.primary:hover {
+		background: var(--iterum-cobalt-hover);
+		border-color: var(--iterum-cobalt-hover);
+	}
+
+	.btn.ghost {
+		background: transparent;
+		color: var(--iterum-muted);
+	}
+
+	.hero-panel {
+		border: 1px solid var(--iterum-border);
+		border-radius: var(--iterum-radius-frame);
+		background: var(--iterum-surface);
+		padding: 1.25rem;
+	}
+
+	.panel-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 0.75rem;
+		padding-bottom: 0.75rem;
+		margin-bottom: 1rem;
+		border-bottom: 1px solid var(--iterum-border);
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--iterum-ink);
+	}
+
+	.panel-date {
+		font-family: var(--sl-font-mono);
+		font-weight: 400;
+		color: var(--iterum-muted);
+	}
+
+	.metric-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem;
+		margin: 0;
+	}
+
+	.metric-grid dt {
+		font-size: 0.75rem;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		color: var(--iterum-muted);
+		margin-bottom: 0.2rem;
+	}
+
+	.metric-grid dd {
+		margin: 0;
+		font-family: var(--sl-font-mono);
+		font-size: 1.15rem;
+		font-weight: 600;
+		color: var(--iterum-ink);
+	}
+
+	.metric-grid dd.metric-accent {
+		color: var(--iterum-cobalt);
+	}
+
+	.metric-grid dd.metric-sub {
+		font-family: var(--sl-font);
+		font-size: 0.8rem;
+		font-weight: 400;
+		color: var(--iterum-muted);
+		margin-top: 0.15rem;
+	}
+
+	.band {
+		padding: 2.5rem 0;
+		border-bottom: 1px solid var(--iterum-border);
+	}
+
+	.band-head {
+		margin-bottom: 1.5rem;
+		max-width: 46rem;
+	}
+
+	.band-head h2 {
+		margin: 0 0 0.5rem;
+		font-size: 1.45rem;
+		color: var(--iterum-ink);
+	}
+
+	.band-head p {
+		margin: 0;
+		line-height: 1.6;
+	}
+
+	.pipeline {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 0.85rem;
+		align-items: stretch;
+	}
+
+	.pipe-step {
+		border: 1px solid var(--iterum-border);
+		border-radius: var(--iterum-radius-frame);
+		background: var(--iterum-surface);
+		padding: 1.1rem 1.15rem;
+	}
+
+	.pipe-step-accent {
+		border-color: var(--iterum-cobalt);
+	}
+
+	.pipe-step-teal {
+		border-color: var(--iterum-teal);
+	}
+
+	.pipe-tag {
+		display: inline-block;
+		font-family: var(--sl-font-mono);
+		font-size: 0.75rem;
+		color: var(--iterum-muted);
+		margin-bottom: 0.4rem;
+	}
+
+	.pipe-step h3 {
+		margin: 0 0 0.45rem;
+		font-size: 1rem;
+		color: var(--iterum-ink);
+	}
+
+	.pipe-step p {
+		margin: 0;
+		font-size: 0.875rem;
+		line-height: 1.55;
+	}
+
+	.pipe-arrow {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-family: var(--sl-font-mono);
+		font-size: 1.25rem;
+		color: var(--iterum-muted);
+	}
+
+	.quirk-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem;
+	}
+
+	.quirk-card {
+		border: 1px solid var(--iterum-border);
+		border-radius: var(--iterum-radius-frame);
+		background: var(--iterum-surface);
+		padding: 1.15rem 1.25rem;
+	}
+
+	.quirk-badge {
+		display: inline-block;
+		font-family: var(--sl-font-mono);
+		font-size: 0.75rem;
+		padding: 0.1rem 0.45rem;
+		border-radius: var(--iterum-radius);
+		background: var(--iterum-recessed);
+		color: var(--iterum-cobalt);
+		margin-bottom: 0.5rem;
+	}
+
+	.quirk-card h3 {
+		margin: 0 0 0.4rem;
+		font-size: 1.02rem;
+		color: var(--iterum-ink);
+	}
+
+	.quirk-card p {
+		margin: 0;
+		font-size: 0.9rem;
+		line-height: 1.55;
+	}
+
+	.qs-wrap {
+		margin-top: 0.5rem;
+	}
+
+	.whats-new-box {
+		border: 1px solid var(--iterum-border);
+		border-radius: var(--iterum-radius-frame);
+		background: var(--iterum-surface);
+		padding: 1.25rem 1.5rem;
+	}
+
+	.home-footer {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 1rem;
+		padding-top: 1.75rem;
+		font-size: 0.875rem;
+		color: var(--iterum-muted);
+	}
+
+	.home-footer nav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.25rem;
+	}
+
+	.home-footer a {
+		color: var(--iterum-body);
+		text-decoration: none;
+	}
+
+	.home-footer a:hover {
+		color: var(--iterum-cobalt);
+		text-decoration: underline;
+	}
+
+	@media (max-width: 56rem) {
+		.hero {
+			grid-template-columns: 1fr;
+		}
+		.pipeline {
+			grid-template-columns: 1fr;
+		}
+		.pipe-arrow {
+			transform: rotate(90deg);
+			padding: 0.15rem 0;
+		}
+		.quirk-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

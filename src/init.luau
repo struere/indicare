@@ -1,7 +1,7 @@
 --!strict
 -- Indicare: the legacy Mouse (Player:GetMouse()) rebuilt from UserInputService
 -- and the current camera, for code written against Mouse. Client only.
--- https://gitlab.com/adiont/iterum/indicare (MIT)
+-- https://github.com/struere/indicare (MIT)
 --
 -- Every rule below was measured against the real Mouse in Studio with
 -- tools/studio/compare.py, which also checks this module against it.
