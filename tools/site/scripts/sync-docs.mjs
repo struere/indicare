@@ -205,6 +205,7 @@ function frontmatter({ title, description, template }) {
 		`description: ${JSON.stringify(description)}`,
 	];
 	if (template) lines.push(`template: ${template}`);
+	lines.push('editUrl: false');
 	lines.push('---', '');
 	return lines.join('\n');
 }
@@ -233,6 +234,34 @@ function readVersion(changelog) {
 	return m[1];
 }
 
+function classifyRule(member) {
+	const m = member.toLowerCase();
+	if (m.includes('`x`') || m.includes('viewsize') || m.includes('icon')) return 'screen';
+	if (
+		m.includes('unitray') ||
+		m.includes('origin') ||
+		m.includes('`hit`') ||
+		m.includes('`target`') ||
+		m.includes('reach') ||
+		m.includes('skips') ||
+		m.includes('targetsurface') ||
+		m.includes('targetfilter')
+	) {
+		return 'ray';
+	}
+	if (
+		m.includes('button') ||
+		m.includes('wheel') ||
+		m.includes('move') ||
+		m.includes('keydown') ||
+		m.includes('idle') ||
+		m.includes('gui')
+	) {
+		return 'events';
+	}
+	return 'identity';
+}
+
 function parseRulesTable(readme) {
 	const behaviourBody = section(readme, 2, 'Behaviour', 'README Behaviour').body;
 	const rows = [];
@@ -244,7 +273,7 @@ function parseRulesTable(readme) {
 			.map((c) => c.trim());
 		if (cells.length < 2) continue;
 		if (cells[0] === 'Member' || /^[-:\s]+$/.test(cells[0])) continue;
-		rows.push({ member: cells[0], rule: cells[1] });
+		rows.push({ member: cells[0], rule: cells[1], category: classifyRule(cells[0]) });
 	}
 	assert(rows.length >= 15, `expected at least 15 behaviour rows in README, found ${rows.length}`);
 	return rows;

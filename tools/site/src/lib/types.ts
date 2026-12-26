@@ -1,6 +1,9 @@
+export type RuleCategory = 'ray' | 'screen' | 'events' | 'identity';
+
 export interface RuleRow {
 	member: string;
 	rule: string;
+	category: RuleCategory;
 }
 
 export interface SiteData {
