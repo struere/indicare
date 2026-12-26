@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Reuse raycast records and filter storage, cache Hit and box faces, and release query references on Heartbeat. Cache input enum values and refresh Nuntiare to 55ba60c.
+- Added 25 pinned fake-client workloads in both modes and regression cases for filter shrinkage, query errors and same-frame rotation. Studio parity has not been rerun.
+
 ## 0.1.0 (2026-12-10)
 
 First release.

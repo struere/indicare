@@ -92,9 +92,6 @@ eventsByName.keyDown = events.KeyDown
 local icon = ""
 local targetFilter: Instance? = nil
 
--- Counts frames; a raycast is only reused within one.
-local frame = 0
-
 local function camera(): Camera
 	local current = Workspace.CurrentCamera
 	if current == nil then
@@ -117,74 +114,78 @@ local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
 
 type Cast = {
-	frame: number,
-	origin: Vector3,
-	direction: Vector3,
-	ignore: { Instance },
+	valid: boolean?,
+	origin: Vector3?,
+	direction: Vector3?,
+	ignore1: Instance?,
+	ignore2: Instance?,
+	ignore3: Instance?,
 	result: RaycastResult?,
+	hit: CFrame?,
+	surface: Enum.NormalId?,
+	partFrame: CFrame?,
+	partSize: Vector3?,
 }
-local casts: { [string]: Cast } = {}
 
-local function sameList(a: { Instance }, b: { Instance }): boolean
-	if #a ~= #b then
-		return false
+local function newCast(): Cast
+	return {
+		valid = false,
+		origin = nil,
+		direction = nil,
+		ignore1 = nil,
+		ignore2 = nil,
+		ignore3 = nil,
+		result = nil,
+		hit = nil,
+		surface = nil,
+		partFrame = nil,
+		partSize = nil,
+	}
+end
+
+local targetCache, hitCache = newCast(), newCast()
+local filter: { Instance } = table.create(3)
+local dirty = false
+
+-- RaycastParams copies the filter. Only rebuild its dense prefix on a miss.
+-- Publish the key after Raycast succeeds, so an error cannot cache a miss.
+local function cast(forHit: boolean): (Ray, RaycastResult?, Cast)
+	local at = location()
+	local current = camera()
+	local ray = current:ViewportPointToRay(at.X, at.Y)
+	local subject = current.CameraSubject
+	local first = if subject ~= nil and subject:IsA("Humanoid") then subject.Parent else nil
+	local second = targetFilter
+	if first == nil then
+		first, second = second, nil
 	end
-	for i, instance in a do
-		if b[i] ~= instance then
-			return false
+	local third: Instance? = nil
+	local last = targetCache
+	if forHit then
+		local player = Players.LocalPlayer
+		local character = if player ~= nil then player.Character else nil
+		if character ~= nil and character ~= first and character ~= second then
+			third = character
+			last = hitCache
 		end
 	end
-	return true
-end
-
-local function cast(kind: string, ray: Ray, ignore: { Instance }): RaycastResult?
-	local last = casts[kind]
-	if
-		last ~= nil
-		and last.frame == frame
-		and last.origin == ray.Origin
-		and last.direction == ray.Direction
-		and sameList(last.ignore, ignore)
-	then
-		return last.result
+	local origin, direction = ray.Origin, ray.Direction
+	if last.valid and last.origin == origin and last.direction == direction
+		and last.ignore1 == first and last.ignore2 == second and last.ignore3 == third then
+		return ray, last.result, last
 	end
-	params.FilterDescendantsInstances = ignore
-	local result = Workspace:Raycast(ray.Origin, ray.Direction * REACH, params)
-	casts[kind] = { frame = frame, origin = ray.Origin, direction = ray.Direction, ignore = ignore, result = result }
-	return result
-end
-
--- Target and TargetSurface look through TargetFilter and through the model of
--- the Humanoid the camera follows (not a part the camera follows).
-local function targetIgnores(): { Instance }
-	local ignore: { Instance } = {}
-	local subject = camera().CameraSubject
-	if subject ~= nil and subject:IsA("Humanoid") and subject.Parent ~= nil then
-		table.insert(ignore, subject.Parent)
-	end
-	if targetFilter ~= nil then
-		table.insert(ignore, targetFilter)
-	end
-	return ignore
-end
-
-local function targetCast(): (Ray, RaycastResult?)
-	local ray = unitRay()
-	return ray, cast("target", ray, targetIgnores())
-end
-
--- Hit also looks through the local character, even when the camera follows
--- something else and Target would name a part of it.
-local function hitCast(): (Ray, RaycastResult?)
-	local ray = unitRay()
-	local ignore = targetIgnores()
-	local player = Players.LocalPlayer
-	local character = if player ~= nil then player.Character else nil
-	if character ~= nil and table.find(ignore, character) == nil then
-		table.insert(ignore, character)
-		return ray, cast("hit", ray, ignore)
-	end
-	return ray, cast("target", ray, ignore)
+	dirty = true
+	table.clear(filter)
+	if first then table.insert(filter, first) end
+	if second then table.insert(filter, second) end
+	if third then table.insert(filter, third) end
+	params.FilterDescendantsInstances = filter
+	local result = Workspace:Raycast(origin, direction * REACH, params)
+	last.origin, last.direction = origin, direction
+	last.ignore1, last.ignore2, last.ignore3 = first, second, third
+	last.result, last.hit, last.valid = result, nil, true
+	last.surface = nil
+	return ray, result, last
 end
 
 -- A CFrame at `at` facing along the unit vector `look`, built as Mouse builds
@@ -194,7 +195,8 @@ local function facing(at: Vector3, look: Vector3): CFrame
 	local up = if math.abs(look.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
 	up = (up - look * look:Dot(up)).Unit
 	local right = look:Cross(up).Unit
-	return CFrame.fromMatrix(at, right, (-look):Cross(right), -look)
+	local back = -look
+	return CFrame.fromMatrix(at, right, back:Cross(right), back)
 end
 
 local function dominant(normal: Vector3): Enum.NormalId
@@ -211,6 +213,13 @@ end
 -- face it hits: on a ball, a cylinder or a wedge's slope these differ. Terrain
 -- gives the axis its surface faces most, water always Right, a miss Right.
 local function surfaceOf(ray: Ray, result: RaycastResult?): Enum.NormalId
+	local cached = targetCache.surface
+	if cached and result then
+		local part = result.Instance
+		if targetCache.partFrame == part.CFrame and targetCache.partSize == part.Size then
+			return cached
+		end
+	end
 	if result == nil or result.Material == Enum.Material.Water then
 		return Enum.NormalId.Right
 	end
@@ -218,10 +227,12 @@ local function surfaceOf(ray: Ray, result: RaycastResult?): Enum.NormalId
 	if part:IsA("Terrain") then
 		return dominant(result.Normal)
 	end
-	local frame = part.CFrame
+	-- A part can move or resize during the same frame. Reuse the face only
+	-- while the box and the cached raycast still match.
+	local frame, size = part.CFrame, part.Size
 	local origin = frame:PointToObjectSpace(ray.Origin)
 	local direction = frame:VectorToObjectSpace(ray.Direction)
-	local half = part.Size / 2
+	local half = size / 2
 	local entry, face = -math.huge, Enum.NormalId.Right
 	if direction.X ~= 0 then
 		local t = ((if direction.X > 0 then -half.X else half.X) - origin.X) / direction.X
@@ -241,17 +252,24 @@ local function surfaceOf(ray: Ray, result: RaycastResult?): Enum.NormalId
 			face = if direction.Z > 0 then Enum.NormalId.Front else Enum.NormalId.Back
 		end
 	end
+	targetCache.surface, targetCache.partFrame, targetCache.partSize = face, frame, size
 	return face
 end
 
 local function hit(): CFrame
-	local ray, result = hitCast()
+	local ray, result, last = cast(true)
+	local cached = last.hit
+	if cached then
+		return cached
+	end
 	local position = if result ~= nil then result.Position else ray.Origin + ray.Direction * MISS
-	return facing(position, ray.Direction)
+	local value = facing(position, ray.Direction)
+	last.hit = value
+	return value
 end
 
 local function target(): BasePart?
-	local _, result = targetCast()
+	local _, result = cast(false)
 	return if result ~= nil then result.Instance else nil
 end
 
@@ -269,7 +287,8 @@ local getters: { [string]: () -> any } = {
 	Target = target,
 	target = target,
 	TargetSurface = function()
-		return surfaceOf(targetCast())
+		local ray, result = cast(false)
+		return surfaceOf(ray, result)
 	end,
 	Origin = function()
 		local ray = unitRay()
@@ -364,18 +383,25 @@ local busy = false
 
 -- Input a GUI took (gameProcessed) does not reach the buttons, wheel or keys,
 -- but the cursor moving over a GUI still fires Move.
+local MouseButton1 = Enum.UserInputType.MouseButton1
+local MouseButton2 = Enum.UserInputType.MouseButton2
+local Touch = Enum.UserInputType.Touch
+local Keyboard = Enum.UserInputType.Keyboard
+local MouseMovement = Enum.UserInputType.MouseMovement
+local MouseWheel = Enum.UserInputType.MouseWheel
+
 local function began(input: InputObject, processed: boolean)
 	if processed then
 		return
 	end
 	local kind = input.UserInputType
-	if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
+	if kind == MouseButton1 or kind == Touch then
 		busy = true
 		events.Button1Down:FireImmediate()
-	elseif kind == Enum.UserInputType.MouseButton2 then
+	elseif kind == MouseButton2 then
 		busy = true
 		events.Button2Down:FireImmediate()
-	elseif kind == Enum.UserInputType.Keyboard then
+	elseif kind == Keyboard then
 		events.KeyDown:FireImmediate(keyString(input))
 	end
 end
@@ -385,23 +411,23 @@ local function ended(input: InputObject, processed: boolean)
 		return
 	end
 	local kind = input.UserInputType
-	if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
+	if kind == MouseButton1 or kind == Touch then
 		busy = true
 		events.Button1Up:FireImmediate()
-	elseif kind == Enum.UserInputType.MouseButton2 then
+	elseif kind == MouseButton2 then
 		busy = true
 		events.Button2Up:FireImmediate()
-	elseif kind == Enum.UserInputType.Keyboard then
+	elseif kind == Keyboard then
 		events.KeyUp:FireImmediate(keyString(input))
 	end
 end
 
 local function changed(input: InputObject, processed: boolean)
 	local kind = input.UserInputType
-	if kind == Enum.UserInputType.MouseMovement or kind == Enum.UserInputType.Touch then
+	if kind == MouseMovement or kind == Touch then
 		busy = true
 		events.Move:FireImmediate()
-	elseif kind == Enum.UserInputType.MouseWheel and not processed then
+	elseif kind == MouseWheel and not processed then
 		busy = true
 		if input.Position.Z > 0 then
 			events.WheelForward:FireImmediate()
@@ -411,12 +437,22 @@ local function changed(input: InputObject, processed: boolean)
 	end
 end
 
+local idle = events.Idle
 local function heartbeat()
-	frame += 1
+	-- Release instance references even if no property is ever read again.
+	if dirty then
+		dirty = false
+		if targetCache.valid then table.clear(targetCache) end
+		if hitCache.valid then table.clear(hitCache) end
+		if #filter > 0 then
+			table.clear(filter)
+			params.FilterDescendantsInstances = filter
+		end
+	end
 	if busy then
 		busy = false
 	else
-		events.Idle:FireImmediate()
+		idle:FireImmediate()
 	end
 end
 

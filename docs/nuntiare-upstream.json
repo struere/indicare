@@ -2,10 +2,10 @@
   "upstream": {
     "repository": "https://github.com/struere/nuntiare",
     "version": "0.2.0",
-    "commit": "036e8c9ae85ce6b6a1dbd5af3d4d30b09362e6c9d61900bb4826bcede92c2189",
+    "commit": "55ba60c71dd4630afb522a5818cd2b905ede315d83c935dc61d27974b3806b86",
     "source": "src/init.luau",
     "vendoredAs": "src/Nuntiare.luau",
-    "sha256": "da4c1d3acf727f73d6af9c29d48c32162e44355cb27651649114e06022c15ae7",
+    "sha256": "c8476cede01790baafc49ce3808fe47af1de486be91e00756d198ad76cd02885",
     "note": "SHA-256 of the LF-normalized file. Change the signal in Nuntiare, then copy its src/init.luau over src/Nuntiare.luau and update commit and sha256."
   }
 }

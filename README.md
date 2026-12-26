@@ -131,6 +131,50 @@ stay put. Reading every property costs one raycast a frame, or two when the
 camera follows something other than your character. Nothing is computed for
 frames in which nothing is read.
 
+### Pinned fake-client measurements
+
+On 26 December 2026, 11-round medians for 2,000 operations on Windows
+(mask `0x5555`, Lune 0.10.4 interpreted and Luneblox 0.10.13 with codegen).
+Before is `96178af`. Times include checks. These are local harness results,
+not Studio timings.
+
+| Operation | Interpreted ms before / after | Native ms before / after | Heap bytes/op before / after (interpreted) |
+| --- | ---: | ---: | ---: |
+| `Target` | 1.8693 / 1.7550 | 1.4161 / 1.2348 | 48.0 / 0.0 |
+| `Hit` | 7.8892 / 2.0825 | 6.4669 / 1.5011 | 480.0 / 0.0 |
+| `TargetSurface` | 12.6363 / 2.9568 | 10.1232 / 2.0107 | 480.0 / 0.0 |
+| `part` | 28.9950 / 29.4403 | 25.8626 / 25.0908 | 1872.0 / 1056.0 |
+| `terrain` | 20.2646 / 19.9845 | 16.6409 / 15.7733 | 1536.0 / 720.0 |
+| `miss` | 17.1680 / 17.2476 | 13.9804 / 13.5986 | 1536.0 / 720.0 |
+| `miss_subject_filter` | 25.9804 / 22.1381 | 27.0001 / 20.8737 | 1936.0 / 864.0 |
+| `Move` | 3.6604 / 1.8192 | 3.1466 / 1.7389 | 96.0 / 0.0 |
+| `KeyDown` | 10.6099 / 3.4110 | 8.6223 / 2.9561 | 384.0 / 0.0 |
+| `Idle` | 1.5595 / 1.5703 | 1.4908 / 1.3956 | 0.0 / 0.0 |
+
+The [benchmark](benchmarks/bench.luau) fixes the input ray and uses stable
+part values for cache hits. The three targeting reads reuse two records and a
+three-slot filter. Hit also reuses its CFrame. TargetSurface checks the part's
+current CFrame and size before reusing a face. Heartbeat clears retained
+references even when the next frame has no reads.
+
+Frame cases read Target, TargetSurface and Hit together with a separate
+local character (two queries). The matrix covers part, terrain and miss with
+all four combinations of a Humanoid subject and TargetFilter. Events use one
+listener and prebuilt inputs. Heap growth is the largest gcinfo change over
+11 batches of 128 operations, divided by 128. It includes Lune userdata and
+checks. Zero means no growth observed at that resolution. Engine allocations
+and Roblox input latency are outside this measurement.
+
+Full results for [interpreted before](benchmarks/results/before-interpreted.csv),
+[interpreted after](benchmarks/results/after-interpreted.csv),
+[native before](benchmarks/results/before-native.csv) and
+[native after](benchmarks/results/after-native.csv) include exact counts.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks/pinned.ps1 lune run benchmarks/bench.luau interpreted src benchmarks/results/after-interpreted.csv
+powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks/pinned.ps1 luneblox run benchmarks/bench.luau native src benchmarks/results/after-native.csv
+```
+
 ## Development
 
 The tools are pinned in `rokit.toml` (`rokit install`). The release check, the

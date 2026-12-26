@@ -121,8 +121,44 @@ function fencedBlocks(markdown) {
 // ---------------------------------------------------------------------------
 
 const FILE_ROUTES = new Map([
+	['benchmarks/bench.luau', `${REPO_BLOB}/benchmarks/bench.luau`],
 	['LICENSE', `${REPO_BLOB}/LICENSE`],
 ]);
+
+// The benchmark writes plain, unquoted fields. Compare all four runs by case
+// and verify the README subset before publishing any downloads.
+function syncBenchmarks(markdown) {
+	const runs = [];
+	for (const mode of ['interpreted', 'native']) {
+		for (const phase of ['before', 'after']) {
+			const file = `${phase}-${mode}.csv`;
+			const source = `benchmarks/results/${file}`;
+			const csv = readText(source);
+			const [header, ...lines] = csv.trim().split('\n');
+			assert(header === 'mode,case,iterations,rounds,median_ms,heap_bytes_per_op,casts,deliveries,mask', source);
+			const rows = new Map();
+			for (const line of lines) {
+				const [runtime, name, iterations, rounds, ms, heap, casts, deliveries, mask] = line.split(',');
+				assert(runtime === mode && iterations === '2000' && rounds === '11' && mask === '0x5555', line);
+				assert(name && !rows.has(name) && Number(ms) > 0 && Number(heap) >= 0, line);
+				const counts = `${casts}/${deliveries}`;
+				if (runs.length) assert(runs[0].get(name)?.counts === counts, `${source} count drift for ${name}`);
+				rows.set(name, { ms, heap, counts });
+			}
+			assert(rows.size === 25, `${source} needs 25 cases`);
+			runs.push(rows);
+			writeOut(path.join(SITE_DIR, 'public/data', file), csv);
+			FILE_ROUTES.set(source, withBase(`/data/${file}`));
+		}
+	}
+	const shown = markdown.split('\n').filter((line) => line.startsWith('| `'));
+	assert(shown.length > 0, 'Missing README benchmark rows');
+	for (const line of shown) {
+		const name = line.split('`')[1];
+		const [a, b, c, d] = runs.map((run) => run.get(name));
+		assert(a && line === `| \`${name}\` | ${a.ms} / ${b.ms} | ${c.ms} / ${d.ms} | ${a.heap} / ${b.heap} |`, `Stale README benchmark: ${name}`);
+	}
+}
 
 let rewrittenLinkCount = 0;
 
@@ -373,6 +409,7 @@ function main() {
 	const whyBody = section(readme, 2, 'Why Indicare', 'README Why Indicare').body;
 	const installBody = section(readme, 2, 'Install', 'README Install').body;
 	const perfBody = section(readme, 2, 'Performance', 'README Performance').body;
+	syncBenchmarks(perfBody);
 	const gettingStartedMd = [
 		frontmatter({
 			title: 'Getting started',

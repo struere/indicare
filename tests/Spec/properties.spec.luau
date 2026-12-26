@@ -148,6 +148,41 @@ do
 	assert(mouse.TargetFilter == nil and mouse.Target == head, "and can be cleared")
 end
 
+-- Reuse the filter across three, two and zero exclusions without stale entries.
+do
+	local world = World.new()
+	local mouse = world:load()
+	local model, character, filter = Instance.new("Model"), Instance.new("Model"), Instance.new("Folder")
+	local subject = Instance.new("Humanoid")
+	subject.Parent = model
+	world.camera.CameraSubject = subject
+	world.player.Character = character
+	mouse.TargetFilter = filter
+	local _ = mouse.Hit, mouse.Target, mouse.Hit
+	local a, b = world.casts[1].ignore, world.casts[2].ignore
+	assert(#world.casts == 2 and #a == 3 and a[1] == model and a[2] == filter and a[3] == character)
+	assert(#b == 2 and b[1] == model and b[2] == filter)
+	world.player.Character = filter
+	local _ = mouse.Hit
+	assert(#world.casts == 2, "a filtered character shares the target cast")
+	mouse.TargetFilter = nil
+	world.camera.CameraSubject = nil
+	world.player.Character = nil
+	local _ = mouse.Hit, mouse.Target
+	assert(#world.casts == 3 and #world.casts[3].ignore == 0)
+end
+
+-- A failed query must not publish a stale key. The next read retries.
+do
+	local world = World.new()
+	local mouse = world:load()
+	mouse.TargetFilter = Instance.new("Folder")
+	world.cast = function() error("failed raycast") end
+	assert(not pcall(function() return mouse.Target end))
+	world.cast = function() return nil end
+	assert(mouse.Target == nil and mouse.Target == nil and #world.casts == 2)
+end
+
 -- 5. One raycast per frame while nothing it depends on changes; a moved cursor,
 -- a moved camera, a new filter or the next frame casts again.
 do
@@ -193,6 +228,10 @@ do
 
 	local box = World.part("Box", CFrame.new(0, 0, -50), Vector3.new(10, 10, 10))
 	assert(surface(World.hit(box, Vector3.new(0, 0, -45))) == Enum.NormalId.Back, "a box from the front")
+	local original = box.CFrame
+	box.CFrame = original * CFrame.Angles(0, math.rad(90), 0)
+	assert(mouse.TargetSurface == Enum.NormalId.Left, "same-frame rotation changes the cached face")
+	box.CFrame = original
 	-- A ball's surface that faces up, met by a ray that entered the box
 	-- through its front: Back, not Top.
 	assert(surface(World.hit(box, Vector3.new(0, 4, -47), Vector3.new(0, 0.8, 0.6))) == Enum.NormalId.Back, "entry, not normal")
