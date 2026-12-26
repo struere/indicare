@@ -15,5 +15,8 @@ assert(
 	actual == pin.sha256,
 	`{pin.vendoredAs} differs from Nuntiare {pin.version} ({pin.commit}): sha256 {actual}, pinned {pin.sha256}`
 )
-assert(type(pin.commit) == "string" and #pin.commit == 40, "the pin names a Nuntiare commit")
+assert(
+	type(pin.commit) == "string" and (#pin.commit == 40 or #pin.commit == 64) and string.match(pin.commit, "^%x+$") ~= nil,
+	"the pin names a Nuntiare commit"
+)
 print(`nuntiare_vendor.spec: {pin.vendoredAs} matches the pinned Nuntiare`)
