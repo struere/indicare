@@ -252,6 +252,14 @@ local function surfaceOf(ray: Ray, result: RaycastResult?): Enum.NormalId
 			face = if direction.Z > 0 then Enum.NormalId.Front else Enum.NormalId.Back
 		end
 	end
+	-- Mouse breaks exact edge ties in X, Y, Z order, including a ray
+	-- parallel to a face. A parallel axis has no entry time of its own.
+	if direction.X == 0 and math.abs(origin.X) == half.X then
+		face = if origin.X < 0 then Enum.NormalId.Left else Enum.NormalId.Right
+	elseif direction.Y == 0 and math.abs(origin.Y) == half.Y
+		and (face == Enum.NormalId.Front or face == Enum.NormalId.Back) then
+		face = if origin.Y < 0 then Enum.NormalId.Bottom else Enum.NormalId.Top
+	end
 	targetCache.surface, targetCache.partFrame, targetCache.partSize = face, frame, size
 	return face
 end

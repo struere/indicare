@@ -96,7 +96,7 @@ that is what the real `Mouse` does.
 | `Target` | The part the ray meets, or `nil`. Terrain counts; parts with `CanQuery` off do not. Transparent and non-colliding parts count. |
 | Reach | The ray finds parts up to 2048 studs from its start. Beyond that is a miss, so Hit jumps to 10,000 studs. |
 | What the ray skips | `TargetFilter` and its descendants, and the model of the `Humanoid` the camera's `CameraSubject` is set to. Normally that is your character, but it can be any Humanoid's model, and never a part the camera follows. `Hit` also always skips the local character, so when the camera follows something else, `Target` can name a part of your character while `Hit` is the point behind it. |
-| `TargetSurface` | The face of the target part's box that the ray **enters** through, in the part's own axes. This is not the face it hits: on a ball, a cylinder or a wedge's slope the two differ. Terrain gives the axis its surface faces most. Water and misses give `Right`. It describes `Target`, not `Hit`. |
+| `TargetSurface` | The face of the target part's box that the ray **enters** through, in the part's own axes. This is not the face it hits: on a ball, a cylinder or a wedge's slope the two differ. Exact edge ties favor X, then Y, then Z, including parallel faces. Terrain gives the axis its surface faces most. Water and misses give `Right`. It describes `Target`, not `Hit`. |
 | `TargetFilter` | An `Instance` or `nil`. |
 | `Icon` | Sets `UserInputService.MouseIcon`. A number is taken as its string. |
 | `hit`, `target`, `keyDown` | The same as `Hit`, `Target`, `KeyDown`. |
@@ -140,16 +140,16 @@ not Studio timings.
 
 | Operation | Interpreted ms before / after | Native ms before / after | Heap bytes/op before / after (interpreted) |
 | --- | ---: | ---: | ---: |
-| `Target` | 1.8693 / 1.7550 | 1.4161 / 1.2348 | 48.0 / 0.0 |
-| `Hit` | 7.8892 / 2.0825 | 6.4669 / 1.5011 | 480.0 / 0.0 |
-| `TargetSurface` | 12.6363 / 2.9568 | 10.1232 / 2.0107 | 480.0 / 0.0 |
-| `part` | 28.9950 / 29.4403 | 25.8626 / 25.0908 | 1872.0 / 1056.0 |
-| `terrain` | 20.2646 / 19.9845 | 16.6409 / 15.7733 | 1536.0 / 720.0 |
-| `miss` | 17.1680 / 17.2476 | 13.9804 / 13.5986 | 1536.0 / 720.0 |
-| `miss_subject_filter` | 25.9804 / 22.1381 | 27.0001 / 20.8737 | 1936.0 / 864.0 |
-| `Move` | 3.6604 / 1.8192 | 3.1466 / 1.7389 | 96.0 / 0.0 |
-| `KeyDown` | 10.6099 / 3.4110 | 8.6223 / 2.9561 | 384.0 / 0.0 |
-| `Idle` | 1.5595 / 1.5703 | 1.4908 / 1.3956 | 0.0 / 0.0 |
+| `Target` | 2.0302 / 1.8820 | 1.7255 / 1.3559 | 48.0 / 0.0 |
+| `Hit` | 9.0986 / 2.3593 | 7.9784 / 1.7556 | 480.0 / 0.0 |
+| `TargetSurface` | 15.4931 / 3.3902 | 12.2753 / 2.3976 | 480.0 / 0.0 |
+| `part` | 37.2457 / 39.5396 | 31.2002 / 31.7680 | 1872.0 / 1056.0 |
+| `terrain` | 25.0144 / 25.2916 | 19.4799 / 18.6416 | 1536.0 / 720.0 |
+| `miss` | 21.6875 / 20.8148 | 16.9750 / 15.8714 | 1536.0 / 720.0 |
+| `miss_subject_filter` | 32.8440 / 27.7900 | 32.7409 / 25.3861 | 1936.0 / 864.0 |
+| `Move` | 4.7954 / 2.2884 | 3.9337 / 2.1566 | 96.0 / 0.0 |
+| `KeyDown` | 12.8839 / 4.4284 | 10.0177 / 3.5151 | 384.0 / 0.0 |
+| `Idle` | 1.9069 / 1.9894 | 1.6972 / 1.7025 | 0.0 / 0.0 |
 
 The [benchmark](benchmarks/bench.luau) fixes the input ray and uses stable
 part values for cache hits. The three targeting reads reuse two records and a

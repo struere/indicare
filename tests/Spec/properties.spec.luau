@@ -243,6 +243,18 @@ do
 	assert(surface(World.hit(box, Vector3.new(0, 5, -50), Vector3.yAxis)) == Enum.NormalId.Top, "from above")
 	world.camera.CFrame = CFrame.new()
 
+	-- The center ray travels along -Z. Parallel faces win exact ties.
+	box.CFrame = CFrame.new(5, 5, -50)
+	assert(surface(World.hit(box, Vector3.new(0, 0, -45))) == Enum.NormalId.Left)
+	box.CFrame = CFrame.new(4.999, 5, -50)
+	assert(mouse.TargetSurface == Enum.NormalId.Bottom)
+	box.CFrame = CFrame.new(-5, 0, -50)
+	assert(mouse.TargetSurface == Enum.NormalId.Right)
+	box.CFrame = CFrame.new(0, -5, -50)
+	assert(mouse.TargetSurface == Enum.NormalId.Top)
+	box.CFrame = CFrame.new(4.999, 4.999, -50)
+	assert(mouse.TargetSurface == Enum.NormalId.Back)
+
 	local terrain = Instance.new("Terrain")
 	local grass = World.hit(terrain, Vector3.new(0, 0, -30), Vector3.new(0.1, 0.2, 0.97), Enum.Material.Grass)
 	assert(surface(grass) == Enum.NormalId.Back, "terrain by its normal")
