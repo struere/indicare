@@ -74,16 +74,16 @@ export type Mouse = {
 
 local Signal = Nuntiare.new
 local events = {
-	Button1Down = Signal() :: Nuntiare.Signal<()>,
-	Button1Up = Signal() :: Nuntiare.Signal<()>,
-	Button2Down = Signal() :: Nuntiare.Signal<()>,
-	Button2Up = Signal() :: Nuntiare.Signal<()>,
-	Idle = Signal() :: Nuntiare.Signal<()>,
-	Move = Signal() :: Nuntiare.Signal<()>,
-	WheelBackward = Signal() :: Nuntiare.Signal<()>,
-	WheelForward = Signal() :: Nuntiare.Signal<()>,
-	KeyDown = Signal() :: Nuntiare.Signal<string>,
-	KeyUp = Signal() :: Nuntiare.Signal<string>,
+	Button1Down = Signal("Roblox") :: Nuntiare.Signal<()>,
+	Button1Up = Signal("Roblox") :: Nuntiare.Signal<()>,
+	Button2Down = Signal("Roblox") :: Nuntiare.Signal<()>,
+	Button2Up = Signal("Roblox") :: Nuntiare.Signal<()>,
+	Idle = Signal("Roblox") :: Nuntiare.Signal<()>,
+	Move = Signal("Roblox") :: Nuntiare.Signal<()>,
+	WheelBackward = Signal("Roblox") :: Nuntiare.Signal<()>,
+	WheelForward = Signal("Roblox") :: Nuntiare.Signal<()>,
+	KeyDown = Signal("Roblox") :: Nuntiare.Signal<string>,
+	KeyUp = Signal("Roblox") :: Nuntiare.Signal<string>,
 }
 -- The deprecated lowercase name is the same event, as on Mouse.
 local eventsByName: { [string]: any } = table.clone(events) :: any
