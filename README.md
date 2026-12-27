@@ -7,7 +7,7 @@ change. Each property and event follows a rule measured against the real
 `Mouse` in Studio, and a Studio tool checks it against the real one again (see
 [Checking it against the real Mouse](#checking-it-against-the-real-mouse)).
 
-Release: [v0.1.0](https://github.com/struere/indicare/releases/tag/v0.1.0) · [Docs](https://struere.github.io/indicare/)
+Release: [v0.2.0](https://github.com/struere/indicare/releases/tag/v0.2.0) · [Docs](https://struere.github.io/indicare/)
 
 ```lua
 -- Before: local mouse = Players.LocalPlayer:GetMouse()

@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-26)
 
-- Reuse raycast records and filter storage, cache Hit and box faces, and release query references on Heartbeat. Cache input enum values, refresh Nuntiare to 5935add, and explicitly select `"Roblox"` dispatch mode for Mouse events.
+- Reuse raycast records and filter storage, cache Hit and box faces, and release query references on Heartbeat. Cache input enum values, refresh vendored Nuntiare to v0.3.0 (`cba6fc2`), and explicitly select `"Roblox"` dispatch mode for Mouse events.
 - Added 25 pinned fake-client workloads in both modes and regression cases for filter shrinkage, query errors and same-frame rotation.
 - Fixed TargetSurface for rays parallel to box edges. The full Mouse comparison with three resizes passed 2690 checks, no mismatches, in Studio on 2026-12-26.
 
