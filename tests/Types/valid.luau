@@ -41,4 +41,11 @@ end
 local key: Indicare.Event<string> = Indicare.KeyDown
 print(aimPoint(Indicare), key)
 
+local filtered: Instance? = mouse.TargetFilter
+local alias: BasePart? = mouse.target
+local wheel: Indicare.Event<()> = mouse.WheelForward
+local connection = wheel:Once(function() print(filtered, alias) end)
+connection:Disconnect()
+mouse.KeyUp:ConnectAsync(function(key: string) print(key) end)
+
 return nil

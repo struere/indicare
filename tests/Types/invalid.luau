@@ -10,6 +10,11 @@ local function wrong()
 	mouse.Button1Down:Fire() -- error: scripts cannot fire Mouse's events
 	mouse.Button1Down:DisconnectAll() -- error: nor disconnect other listeners
 	local surface: Enum.Material = mouse.TargetSurface -- error: TargetSurface is a NormalId
+	mouse.TargetFilter = "model" -- error: filters are instances
+	mouse.Icon = false -- error: icons are strings
+	mouse:IsA(42) -- error: class names are strings
+	mouse.KeyUp:Once(function(_key: boolean) end) -- error: KeyUp passes a string
+	mouse.Move:ConnectAsync(function(_position: Vector2) end) -- error: Move has no payload
 	mouse:Nope() -- error: no such member
 	print(x, part, surface)
 end

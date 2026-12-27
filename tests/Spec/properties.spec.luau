@@ -263,5 +263,20 @@ do
 	assert(surface(nil) == Enum.NormalId.Right, "a miss is Right")
 end
 
+-- Character replacement changes Hit's exclusions but leaves Target reusable.
+do
+	local world = World.new()
+	local mouse = world:load()
+	for i = 1, 64 do
+		local character = Instance.new("Model")
+		world.player.Character = character
+		local _ = mouse.Target, mouse.Hit, mouse.hit, mouse.TargetSurface
+		assert(#world.casts == i + 1 and world.casts[i + 1].ignore[1] == character)
+	end
+	world:step()
+	local _ = mouse.Hit, mouse.Target, mouse.Hit
+	assert(#world.casts == 67, "Heartbeat must expire both independent caches")
+end
+
 finished()
 print("properties.spec: ok")

@@ -20,6 +20,8 @@ mouse.TargetFilter = workspace.Effects
 mouse.Icon = "rbxassetid://123"
 ```
 
+See the [API reference](docs/API.md) for event signatures and raycast caching.
+
 ## Why Indicare
 
 Roblox's documentation describes `Mouse` as superseded by `UserInputService`
