@@ -167,6 +167,14 @@ listener and prebuilt inputs. Heap growth is the largest gcinfo change over
 checks. Zero means no growth observed at that resolution. Engine allocations
 and Roblox input latency are outside this measurement.
 
+**Native directive decision (`src/init.luau`):** left unmarked (no `--!native`).
+In a pinned same-process comparison (11 rounds, `n = 2000`), compiling
+`src/init.luau` (and vendored `src/Nuntiare.luau`) natively sped uncached frame
+queries by only 1.046×–1.068× (`Origin` 0.999×) and cached reads/events by
+1.086×–1.272× (at most +0.35 ms per 2,000 calls), while emitting 105,322 B of
+x64 native code before these edits (107,870 B after: `luau-compile -O2 --target=x64_ms`,
+35 functions, 0 skipped, 0 errors, 8 spills / 103 restores). No `Native.check` gate was added.
+
 Full results for [interpreted before](benchmarks/results/before-interpreted.csv),
 [interpreted after](benchmarks/results/after-interpreted.csv),
 [native before](benchmarks/results/before-native.csv) and

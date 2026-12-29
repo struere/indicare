@@ -92,12 +92,11 @@ eventsByName.keyDown = events.KeyDown
 local icon = ""
 local targetFilter: Instance? = nil
 
-local function camera(): Camera
-	local current = Workspace.CurrentCamera
-	if current == nil then
-		error("Indicare: Workspace has no CurrentCamera", 3)
-	end
-	return current
+local NO_CAMERA = "Indicare: Workspace has no CurrentCamera"
+local CAMERA_MISSING: any = table.freeze({})
+
+local function camera(): Camera?
+	return Workspace.CurrentCamera
 end
 
 -- The cursor in viewport pixels, top bar included.
@@ -105,9 +104,13 @@ local function location(): Vector2
 	return UserInputService:GetMouseLocation()
 end
 
-local function unitRay(): Ray
+local function unitRay(): Ray?
+	local current = camera()
+	if current == nil then
+		return nil
+	end
 	local at = location()
-	return camera():ViewportPointToRay(at.X, at.Y)
+	return current:ViewportPointToRay(at.X, at.Y)
 end
 
 local params = RaycastParams.new()
@@ -149,9 +152,12 @@ local dirty = false
 
 -- RaycastParams copies the filter. Only rebuild its dense prefix on a miss.
 -- Publish the key after Raycast succeeds, so an error cannot cache a miss.
-local function cast(forHit: boolean): (Ray, RaycastResult?, Cast)
-	local at = location()
+local function cast(forHit: boolean): (Ray?, RaycastResult?, Cast?)
 	local current = camera()
+	if current == nil then
+		return nil, nil, nil
+	end
+	local at = location()
 	local ray = current:ViewportPointToRay(at.X, at.Y)
 	local subject = current.CameraSubject
 	local first = if subject ~= nil and subject:IsA("Humanoid") then subject.Parent else nil
@@ -264,8 +270,11 @@ local function surfaceOf(ray: Ray, result: RaycastResult?): Enum.NormalId
 	return face
 end
 
-local function hit(): CFrame
+local function hit(): any
 	local ray, result, last = cast(true)
+	if ray == nil or last == nil then
+		return CAMERA_MISSING
+	end
 	local cached = last.hit
 	if cached then
 		return cached
@@ -276,8 +285,11 @@ local function hit(): CFrame
 	return value
 end
 
-local function target(): BasePart?
-	local _, result = cast(false)
+local function target(): any
+	local ray, result = cast(false)
+	if ray == nil then
+		return CAMERA_MISSING
+	end
 	return if result ~= nil then result.Instance else nil
 end
 
@@ -296,13 +308,25 @@ local getters: { [string]: () -> any } = {
 	target = target,
 	TargetSurface = function()
 		local ray, result = cast(false)
+		if ray == nil then
+			return CAMERA_MISSING
+		end
 		return surfaceOf(ray, result)
 	end,
 	Origin = function()
 		local ray = unitRay()
+		if ray == nil then
+			return CAMERA_MISSING
+		end
 		return facing(ray.Origin, ray.Direction)
 	end,
-	UnitRay = unitRay,
+	UnitRay = function()
+		local ray = unitRay()
+		if ray == nil then
+			return CAMERA_MISSING
+		end
+		return ray
+	end,
 	X = function()
 		local topLeft = inset()
 		return math.floor(location().X - topLeft.X)
@@ -312,12 +336,20 @@ local getters: { [string]: () -> any } = {
 		return math.floor(location().Y - topLeft.Y)
 	end,
 	ViewSizeX = function()
+		local current = camera()
+		if current == nil then
+			return CAMERA_MISSING
+		end
 		local topLeft, bottomRight = inset()
-		return camera().ViewportSize.X - topLeft.X - bottomRight.X
+		return current.ViewportSize.X - topLeft.X - bottomRight.X
 	end,
 	ViewSizeY = function()
+		local current = camera()
+		if current == nil then
+			return CAMERA_MISSING
+		end
 		local topLeft, bottomRight = inset()
-		return camera().ViewportSize.Y - 2 * topLeft.Y - bottomRight.Y
+		return current.ViewportSize.Y - 2 * topLeft.Y - bottomRight.Y
 	end,
 	Icon = function()
 		return icon
@@ -351,7 +383,11 @@ local mouse = setmetatable({}, {
 	__index = function(_, key: any): any
 		local getter = getters[key]
 		if getter ~= nil then
-			return getter()
+			local value = getter()
+			if value == CAMERA_MISSING then
+				error(NO_CAMERA, 2)
+			end
+			return value
 		end
 		return eventsByName[key] or methods[key] or missing(key)
 	end,

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Error levels under `-O2` inlining: removed `camera()`'s level-3 error; `__index` now raises `Indicare: Workspace has no CurrentCamera` at level 2 via a private `CAMERA_MISSING` sentinel on the single `getters` table. Level-0 Roblox-matching errors are unchanged.
+- Added `tests/Spec/errors_and_reuse.spec.luau` covering caller-line checks for all 9 camera properties, level-0 exact messages, reentrant `Hit`/`Target` queries, weak-ref GC cleanup after normal and throwing queries, `TargetSurface` resize/angle/Terrain/Water invalidation, and filter shrinking across 3 → 2 → 1 → 0 exclusions.
+- Measured `--!native` on `src/init.luau` (same-process pinned comparison, 11 rounds, `n = 2000`): uncached frame queries gain 1.046×–1.068× (`Origin` 0.999×) and cached reads/events gain 1.086×–1.272× for ~108 KiB of native code, so `src/init.luau` remains unmarked and no `Native.check` gate was added.
+- Rejected: splitting `getters` into `cameraGetters` and `getters` regressed native `XY` by −24% (`0.759×`) and cached reads by −9% to −14%; replaced with the single `getters` table and `CAMERA_MISSING` sentinel (all native rows `0.977×–1.027×`).
+
 ## 0.2.0 (2026-12-26)
 
 - Reuse raycast records and filter storage, cache Hit and box faces, and release query references on Heartbeat. Cache input enum values, refresh vendored Nuntiare to v0.3.0 (`cba6fc2`), and explicitly select `"Roblox"` dispatch mode for Mouse events.
