@@ -1,8 +1,8 @@
 {
   "upstream": {
     "repository": "https://github.com/struere/nuntiare",
-    "version": "0.3.0",
-    "commit": "21f1e402149ff1d7e02813c8a1de49f17b81755faf1a2cd4deecfc331bc5bed8",
+    "version": "0.3.1",
+    "commit": "fc1dabd4ae6513349673903dfb002496dacade60507f2cd04e283fa354800668",
     "source": "src/init.luau",
     "vendoredAs": "src/Nuntiare.luau",
     "sha256": "574e4fb66bd307b76dd3caad6889d31b7485cd480d9511ef68eb26b8d0279cc3",
