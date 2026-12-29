@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Updated vendored Nuntiare to `21f1e40`. A deferred fire that fails to enqueue no longer keeps its arguments alive, and signal errors name the calling line.
 - Error levels under `-O2` inlining: removed `camera()`'s level-3 error; `__index` now raises `Indicare: Workspace has no CurrentCamera` at level 2 via a private `CAMERA_MISSING` sentinel on the single `getters` table. Level-0 Roblox-matching errors are unchanged.
 - Added `tests/Spec/errors_and_reuse.spec.luau` covering caller-line checks for all 9 camera properties, level-0 exact messages, reentrant `Hit`/`Target` queries, weak-ref GC cleanup after normal and throwing queries, `TargetSurface` resize/angle/Terrain/Water invalidation, and filter shrinking across 3 → 2 → 1 → 0 exclusions.
 - Measured `--!native` on `src/init.luau` (same-process pinned comparison, 11 rounds, `n = 2000`): uncached frame queries gain 1.046×–1.068× (`Origin` 0.999×) and cached reads/events gain 1.086×–1.272× for ~108 KiB of native code, so `src/init.luau` remains unmarked and no `Native.check` gate was added.
