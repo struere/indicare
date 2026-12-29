@@ -144,13 +144,13 @@ end
 function World.move(self: any, x: number, y: number)
 	self.location = Vector2.new(x, y)
 	self.input.InputChanged:fire(
-		{ UserInputType = Enum.UserInputType.MouseMovement, KeyCode = Enum.KeyCode.Unknown, Position = Vector3.new(x, y, 0) },
+		{ UserInputType = Enum.UserInputType.MouseMovement, KeyCode = Enum.KeyCode.None, Position = Vector3.new(x, y, 0) },
 		false
 	)
 end
 
 function World.input(kind: any, key: any?, position: any?): any
-	return { UserInputType = kind, KeyCode = key or Enum.KeyCode.Unknown, Position = position or Vector3.zero }
+	return { UserInputType = kind, KeyCode = key or Enum.KeyCode.None, Position = position or Vector3.zero }
 end
 
 function World.began(self: any, kind: any, key: any?, processed: boolean?)
