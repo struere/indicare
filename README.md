@@ -7,7 +7,10 @@ change. Each property and event follows a rule measured against the real
 `Mouse` in Studio, and a Studio tool checks it against the real one again (see
 [Checking it against the real Mouse](#checking-it-against-the-real-mouse)).
 
-Release: [v0.2.1](https://github.com/struere/indicare/releases/tag/v0.2.1) · [Docs](https://struere.github.io/indicare/)
+Part of [Struere](https://github.com/struere). Its events are
+[Nuntiare](https://github.com/struere/nuntiare) signals.
+
+Release: [v0.2.1](https://github.com/struere/indicare/releases/tag/v0.2.1) · [Documentation & benchmarks](https://struere.github.io/indicare/)
 
 ```lua
 -- Before: local mouse = Players.LocalPlayer:GetMouse()
@@ -48,20 +51,20 @@ Indicare does that work once, matched to the real `Mouse`. You get:
 
 ## Install
 
-Download one of these from
-[GitHub Releases](https://github.com/struere/indicare/releases):
-- `Indicare.rbxm`: minified, with the Luau types kept.
-- `Indicare-source.rbxm`: readable source.
-
-Put it where client scripts can require it, such as `ReplicatedStorage`, under
-the name `Indicare`.
-
-Or build from source. The tools are pinned in `rokit.toml`:
+Download `Indicare.rbxm` from [the latest release](https://github.com/struere/indicare/releases/latest),
+or build it yourself with the tools pinned in `rokit.toml`:
 
 ```sh
 rokit install
 lune run tools/verify.luau   # checks everything, then writes both models to build/
 ```
+
+This produces:
+- `build/Indicare.rbxm`: minified, with the Luau types kept.
+- `build/Indicare-source.rbxm`: readable source.
+
+Put it in `ReplicatedStorage` (or anywhere client scripts can require it) under
+the name `Indicare`.
 
 ## Migrating from GetMouse
 
@@ -185,10 +188,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks/pinned.ps1 lune r
 powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks/pinned.ps1 luneblox run benchmarks/bench.luau native src benchmarks/results/after-native.csv
 ```
 
+## Documentation
+
+- [docs/API.md](docs/API.md) — every property and event, and raycast reuse.
+- [Behaviour](#behaviour) above — each rule copied from the real `Mouse`, and what does not match.
+- [CHANGELOG.md](CHANGELOG.md) — release history.
+
 ## Development
 
-The tools are pinned in `rokit.toml` (`rokit install`). The release check, the
-same command CI runs:
+The tools are pinned in `rokit.toml` (`rokit install`). Run the same release
+gate CI runs:
 
 ```sh
 lune run tools/verify.luau
@@ -234,6 +243,17 @@ python tools/studio/compare.py run --resize    # exits 1 on any mismatch
 always tests the files on disk. `--resize` also resizes Studio's window a few
 times, checks `ViewSizeX`/`ViewSizeY` at each size, and then puts the window
 back. Windows only, like Studio's MCP launcher.
+
+### Documentation site
+
+Built with Astro Starlight from the Markdown docs in this repository:
+
+```sh
+cd tools/site
+npm ci
+npm run dev      # live preview
+npm run build    # sync docs, build, check links
+```
 
 ## Licence
 

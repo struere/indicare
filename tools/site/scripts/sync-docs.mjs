@@ -265,7 +265,7 @@ function assertMdxSafe(filename, content) {
 function readVersion(changelog) {
 	const heads = headingsOf(changelog.split('\n')).filter((h) => h.level === 2);
 	const releaseHead = heads.find((h) => /^\d+\.\d+\.\d+/.test(h.text));
-	assert(releaseHead, 'CHANGELOG.md must have a release heading like "## 0.1.0 (YYYY-MM-DD)"');
+	assert(releaseHead, 'CHANGELOG.md must have a release heading like "## 0.1.0 - 10 December 2026"');
 	const m = releaseHead.text.match(/^(\d+\.\d+\.\d+)/);
 	return m[1];
 }
