@@ -2,6 +2,10 @@
 
 All notable changes to Indicare are documented here.
 
+## 0.2.2 - 29 December 2026
+
+- Updated vendored Nuntiare to v0.3.2 (`0c98453`). Connecting and disconnecting is 1.10 to 1.16 times as fast in native code (Apple M1).
+
 ## 0.2.1 - 29 December 2026
 
 - Updated vendored Nuntiare to v0.3.1 (`fc1dabd`). A deferred fire that fails to enqueue no longer keeps its arguments alive, and signal errors name the calling line.

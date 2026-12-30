@@ -10,7 +10,7 @@ change. Each property and event follows a rule measured against the real
 Part of [Struere](https://github.com/struere). Its events are
 [Nuntiare](https://github.com/struere/nuntiare) signals.
 
-Release: [v0.2.1](https://github.com/struere/indicare/releases/tag/v0.2.1) · [Documentation & benchmarks](https://struere.github.io/indicare/)
+Release: [v0.2.2](https://github.com/struere/indicare/releases/tag/v0.2.2) · [Documentation & benchmarks](https://struere.github.io/indicare/)
 
 ```lua
 -- Before: local mouse = Players.LocalPlayer:GetMouse()
